@@ -1,0 +1,13 @@
+{
+  "name": "lightcycles-neon",
+  "version": "2.0.0",
+  "private": true,
+  "description": "LIGHTCYCLES neon arcade with accounts, sessions and leaderboard",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=16"
+  }
+}

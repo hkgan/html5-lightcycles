@@ -1,0 +1,58 @@
+# LIGHTCYCLES 霓虹光轮 · Docker Compose 部署（在线 / 离线通用）
+#
+# 在线部署（构建 + 启动）：
+#   docker compose up -d --build
+# 离线部署（先 docker load 导入镜像，再启动，不构建不联网）：
+#   docker load -i lightcycles-neon_2.0.0_amd64.tar.gz
+#   docker compose up -d --no-build
+#
+# 可用环境变量（可写在同目录 .env 文件里）：
+#   LC_PORT      宿主机映射端口，默认 3000
+#   LC_TAG       镜像标签，默认 2.0.0（与 package.json version 一致）
+#   NODE_IMAGE   构建用基础镜像，默认 node:22-alpine（内网可换成镜像仓库地址）
+#   TRUST_PROXY  部署在可信反向代理（Nginx 等）之后设为 1，否则保持 0 防伪造 XFF
+#   TZ           容器时区，默认 Asia/Shanghai
+services:
+  lightcycles:
+    image: lightcycles-neon:${LC_TAG:-2.0.0}
+    build:
+      context: .
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:22-alpine}
+    container_name: lightcycles
+    restart: unless-stopped
+    init: true
+    ports:
+      - "${LC_PORT:-3000}:3000"
+    environment:
+      PORT: "3000"
+      HOST: "0.0.0.0"
+      LC_DATA_DIR: "/app/data"
+      TZ: "${TZ:-Asia/Shanghai}"
+      TRUST_PROXY: "${TRUST_PROXY:-0}"
+    volumes:
+      # 命名卷持久化 db.json（含账号、会话、好友、成绩）。不要挂到宿主机任意可写目录之外
+      - lightcycles-data:/app/data
+    # 最小权限加固：只读根文件系统 + 丢弃全部 capability + 禁止提权
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/crypto/pub').then(r=>r.json()).then(j=>process.exit(j&&j.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  lightcycles-data:
+    name: lightcycles-data

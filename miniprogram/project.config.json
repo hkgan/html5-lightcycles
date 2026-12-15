@@ -1,0 +1,27 @@
+{
+  "description": "LIGHTCYCLES 霓虹光轮 · 微信小程序（双主题光轮对决）",
+  "packOptions": {
+    "ignore": [
+      {
+        "type": "folder",
+        "value": ".workbuddy"
+      },
+      {
+        "type": "folder",
+        "value": "tests"
+      }
+    ],
+    "include": []
+  },
+  "setting": {
+    "bundle": false,
+    "es6": true,
+    "minified": true,
+    "postcss": true,
+    "urlCheck": true
+  },
+  "compileType": "miniprogram",
+  "appid": "touristappid",
+  "projectname": "neon-lightcycles",
+  "miniprogramRoot": "./"
+}

@@ -1,0 +1,30 @@
+# 运行期真实数据（含账号口令哈希、会话 token，切勿提交）
+/data/
+
+# 本地工作目录与工具元数据
+.workbuddy/
+miniprogram/.workbuddy/
+.wbapp_*
+*.genie
+
+# 依赖与构建 / 离线包产物
+node_modules/
+miniprogram/node_modules/
+/dist/
+/tmp/
+
+# 环境变量与本地配置
+.env
+.env.*
+!.env.example
+
+# 临时文件、日志、归档与系统文件
+.tmp_*
+*.log
+html5-lightcycles.zip
+*.zip
+.DS_Store
+Thumbs.db
+
+# 已弃用的本地启动脚本（直接 node server.js 或 Docker 部署即可）
+start-game.bat

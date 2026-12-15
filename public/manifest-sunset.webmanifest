@@ -1,0 +1,24 @@
+{
+  "id": "/sunset.html",
+  "name": "LIGHTCYCLES 霓虹光轮 · 落日霓虹",
+  "short_name": "霓虹光轮",
+  "description": "落日霓虹 × 极光霓虹 双主题光轮对决：注册登录、全球排行榜，电脑 / 手机 / 平板全平台可玩。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "/sunset.html",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "any",
+  "background_color": "#14062b",
+  "theme_color": "#14062b",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "/icons/sunset-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/sunset-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/sunset-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "极光霓虹风格", "short_name": "极光霓虹", "url": "/", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}

@@ -1,0 +1,266 @@
+<view class="page theme-{{theme}}" style="padding-top:{{navTop}}px;" bindtouchstart="onStageTouchStart" bindtouchend="onStageTouchEnd">
+    <canvas type="2d" id="game" class="stage"></canvas>
+
+    <!-- HUD -->
+    <view class="hud" wx:if="{{hud.show}}">
+        <view class="hud-left">
+            <view class="hud-stat">
+                <text class="hud-k">SCORE</text>
+                <text class="hud-v">{{hud.score}}</text>
+            </view>
+            <view class="hud-stat">
+                <text class="hud-k">COMBO</text>
+                <text class="hud-v sm">×{{hud.combo}}</text>
+            </view>
+        </view>
+        <view class="hud-mid">
+            <view class="hud-round">
+                <text class="hud-k">ROUND</text>
+                <text class="hud-v sm">{{hud.roundText}}</text>
+                <text class="hud-k best">BEST {{hud.best}}</text>
+            </view>
+            <view class="speed"><view class="speed-fill" style="width:{{hud.speedPct}}%;"></view></view>
+        </view>
+        <view class="hud-actions">
+            <view class="icon-btn" catchtap="openBoard"><text class="icon-txt">榜</text></view>
+            <view class="icon-btn" catchtap="toggleMute"><text class="icon-txt sm">{{muted ? '静' : '♪'}}</text></view>
+            <view class="icon-btn" catchtap="togglePause"><text class="icon-txt sm">Ⅱ</text></view>
+        </view>
+    </view>
+
+    <!-- 触屏方向键 -->
+    <view class="dpad" wx:if="{{showDpad}}">
+        <view class="dpad-btn up" data-dir="up" catchtouchstart="onDpad"><view class="tri t-up"></view></view>
+        <view class="dpad-btn left" data-dir="left" catchtouchstart="onDpad"><view class="tri t-left"></view></view>
+        <view class="dpad-btn down" data-dir="down" catchtouchstart="onDpad"><view class="tri t-down"></view></view>
+        <view class="dpad-btn right" data-dir="right" catchtouchstart="onDpad"><view class="tri t-right"></view></view>
+    </view>
+
+    <!-- 浮层面板 -->
+    <view class="overlay" wx:if="{{panel}}">
+        <!-- 启动加载 -->
+        <view class="panel auth-panel" wx:if="{{panel === 'boot'}}">
+            <text class="eyebrow">NEON GRID ARCADE</text>
+            <text class="title auth-title">LIGHTCYCLES</text>
+            <text class="subtitle">光轮对决</text>
+            <view class="divider"></view>
+            <text class="auth-loading">正在点亮霓虹网格…</text>
+        </view>
+
+        <!-- 登录 / 注册 -->
+        <view class="panel auth-panel" wx:elif="{{panel === 'auth'}}">
+            <text class="eyebrow">NEON GRID ARCADE</text>
+            <text class="title auth-title">LIGHTCYCLES</text>
+            <text class="subtitle">光轮对决</text>
+            <view class="divider"></view>
+            <text class="desc">登录后进入霓虹网格。本机开放注册：昵称 + 强口令即可创建档案，注册即得专属 8 位游戏 ID，最高分自动记入本机排行榜。</text>
+            <view class="auth-tabs">
+                <view class="auth-tab {{authMode === 'login' ? 'active' : ''}}" data-mode="login" catchtap="switchAuthTab"><text>登录</text></view>
+                <view class="auth-tab {{authMode === 'register' ? 'active' : ''}}" data-mode="register" catchtap="switchAuthTab"><text>注册新账号</text></view>
+            </view>
+            <view class="field">
+                <text class="field-label">昵称</text>
+                <input class="field-input" type="text" maxlength="16" value="{{authUser}}" bindinput="onAuthUser" placeholder="2–16 位中英文 / 数字 / _ -" placeholder-class="ph" confirm-type="next" cursor-spacing="24" />
+            </view>
+            <view class="field">
+                <text class="field-label">密码{{authMode === 'register' ? '（强口令）' : ''}}</text>
+                <input class="field-input" password="{{true}}" maxlength="72" value="{{authPass}}" bindinput="onAuthPass" bindconfirm="submitAuth" placeholder="{{authMode === 'login' ? '输入密码' : '至少 9 位 · 大小写 / 数字 / 符号至少三类'}}" placeholder-class="ph" confirm-type="done" cursor-spacing="24" />
+            </view>
+            <view class="pw-meter" wx:if="{{authMode === 'register'}}">
+                <view class="pw-bars">
+                    <view class="pw-bar {{pwLevel >= 1 ? 'on' : ''}}"></view>
+                    <view class="pw-bar {{pwLevel >= 2 ? 'on' : ''}}"></view>
+                    <view class="pw-bar {{pwLevel >= 3 ? 'on' : ''}}"></view>
+                    <view class="pw-bar {{pwLevel >= 4 ? 'on' : ''}}"></view>
+                </view>
+                <text class="pw-text {{pwCls}}">{{pwText}}</text>
+            </view>
+            <view class="auth-msg {{authMsgType}}" wx:if="{{authMsg}}"><text>{{authMsg}}</text></view>
+            <button class="btn primary {{authBusy ? 'disabled' : ''}}" disabled="{{authBusy}}" catchtap="submitAuth">
+                <text class="btn-txt">{{authBusy ? '请稍候…' : (authMode === 'login' ? '登录并进入' : '注册并进入')}}</text>
+            </button>
+            <view class="auth-alt">
+                <text class="link" catchtap="openBoard">查看排行榜</text>
+                <text class="sep">·</text>
+                <text class="link" catchtap="toggleTheme">换成{{otherName}}风格</text>
+            </view>
+            <text class="note">开放注册 · 最高分自动上榜</text>
+        </view>
+
+        <!-- 主菜单 -->
+        <view class="panel menu-panel" wx:elif="{{panel === 'menu'}}">
+            <view class="menu-user">
+                <view class="avatar"><text class="avatar-txt">{{userInitial}}</text></view>
+                <view class="mu-info">
+                    <text class="mu-name">{{username}}</text>
+                    <text class="mu-sub">{{userSub}}</text>
+                </view>
+                <view class="ghost-mini" catchtap="logout"><text>退出</text></view>
+            </view>
+            <view class="gid-chip" catchtap="copyGameId" hover-class="gid-chip-hover">
+                <text class="gid-k">游戏 ID</text>
+                <text class="gid-v">{{gameId}}</text>
+                <text class="gid-copy">点击复制</text>
+            </view>
+            <text class="eyebrow">NEON GRID ARCADE</text>
+            <text class="title">LIGHTCYCLES</text>
+            <text class="subtitle">光轮对决</text>
+            <view class="divider"></view>
+            <text class="desc">驾驶光轮在霓虹网格中疾驰，用轨迹封锁对手的走位。撞墙或撞上任意轨迹即出局；赢下回合就能连击得分，速度会越来越快。</text>
+            <view class="diff-grid">
+                <view wx:for="{{diffList}}" wx:key="key" class="diff-btn {{item.active ? 'active' : ''}}" data-diff="{{item.key}}" catchtap="pickDiff"><text>{{item.name}}</text></view>
+            </view>
+            <text class="diff-note">{{diffNote}}</text>
+            <button class="btn primary" catchtap="startGame"><text class="btn-txt">开始游戏</text></button>
+            <view class="btn-row menu-grid">
+                <button class="btn ghost" catchtap="openBoard"><text class="btn-txt">排行榜</text></button>
+                <button class="btn ghost" catchtap="openProfile"><text class="btn-txt">个人中心</text></button>
+                <button class="btn ghost wide" catchtap="toggleTheme"><text class="btn-txt">换成{{otherName}}风格</text></button>
+            </view>
+            <text class="help">滑动屏幕或点击方向键转向</text>
+            <text class="record">{{recordText}}</text>
+            <text class="menu-note">当前为小程序单机版：账号与排行榜保存在本机；与好友实时联机对战请在网页端进行。</text>
+        </view>
+
+        <!-- 暂停 -->
+        <view class="panel pause-panel" wx:elif="{{panel === 'pause'}}">
+            <text class="eyebrow">PAUSED</text>
+            <text class="result-title small">已暂停</text>
+            <text class="desc">深呼吸，规划你的下一个弯道。</text>
+            <button class="btn primary" catchtap="togglePause"><text class="btn-txt">继续游戏</text></button>
+            <view class="btn-row">
+                <button class="btn ghost" catchtap="startGame"><text class="btn-txt">重新开始</text></button>
+                <button class="btn ghost" catchtap="backToMenu"><text class="btn-txt">返回主菜单</text></button>
+            </view>
+            <view class="auth-alt"><text class="link" catchtap="openBoard">查看排行榜</text></view>
+        </view>
+
+        <!-- 结算 -->
+        <view class="panel over-panel" wx:elif="{{panel === 'gameover'}}">
+            <text class="eyebrow danger">SIGNAL LOST</text>
+            <text class="result-title {{over.record ? 'win' : ''}}">GAME OVER</text>
+            <text class="desc">{{over.record ? '刷新纪录！你的名字已被写入霓虹榜单。' : '光轮撞毁 · 对手的轨迹封锁了你'}}</text>
+            <view class="stats-grid">
+                <view class="stat-card"><text class="sc-k">本局得分</text><text class="sc-v">{{over.score}}</text></view>
+                <view class="stat-card"><text class="sc-k">抵达回合</text><text class="sc-v">{{over.round}}</text></view>
+                <view class="stat-card"><text class="sc-k">最高连胜</text><text class="sc-v">×{{over.maxCombo}}</text></view>
+                <view class="stat-card"><text class="sc-k">个人最高</text><text class="sc-v">{{over.best}}</text></view>
+            </view>
+            <view class="record-badge" wx:if="{{over.record}}"><text>NEW RECORD</text></view>
+            <text class="sync {{over.syncType}}">{{over.syncText}}</text>
+            <button class="btn primary" catchtap="startGame"><text class="btn-txt">再来一局</text></button>
+            <view class="btn-row">
+                <button class="btn ghost" catchtap="openBoard"><text class="btn-txt">查看排行榜</text></button>
+                <button class="btn ghost" catchtap="backToMenu"><text class="btn-txt">返回主菜单</text></button>
+            </view>
+        </view>
+
+        <!-- 排行榜 -->
+        <view class="panel board-panel" wx:elif="{{panel === 'board'}}">
+            <text class="eyebrow">HALL OF FAME</text>
+            <text class="result-title small">排行榜</text>
+            <text class="board-desc">{{board.desc}}</text>
+            <scroll-view class="board-list" scroll-y="true" wx:if="{{board.rows.length > 0}}">
+                <view class="board-row head">
+                    <text class="rk">#</text>
+                    <text class="col-who">玩家</text>
+                    <text class="col-pts">最高分</text>
+                </view>
+                <view class="board-row {{item.cls}}" wx:for="{{board.rows}}" wx:key="rank">
+                    <text class="rk">{{item.rank}}</text>
+                    <view class="who">
+                        <view class="av"><text class="av-txt">{{item.initial}}</text></view>
+                        <view class="who-txt">
+                            <view class="nm-line">
+                                <text class="nm">{{item.name}}</text>
+                                <text class="me-tag" wx:if="{{item.me}}">我</text>
+                            </view>
+                            <text class="who-sub">{{item.sub}}</text>
+                        </view>
+                    </view>
+                    <text class="pts">{{item.pts}}</text>
+                </view>
+            </scroll-view>
+            <view class="board-empty" wx:else>
+                <text>虚位以待 —— 还没有人上榜，来抢第一！</text>
+            </view>
+            <text class="board-me">{{board.me}}</text>
+            <button class="btn primary" catchtap="closeBoard"><text class="btn-txt">返回</text></button>
+        </view>
+
+        <!-- 个人中心 -->
+        <view class="panel profile-panel" wx:elif="{{panel === 'profile'}}">
+            <text class="eyebrow">PLAYER CENTER</text>
+            <text class="result-title small">个人中心</text>
+            <text class="desc profile-desc">查看你的总游玩时长、当前排名与战绩，管理账号口令。{{profile.changedText}}</text>
+            <view class="profile-head">
+                <view class="avatar"><text class="avatar-txt">{{profile.initial}}</text></view>
+                <view class="mu-info">
+                    <text class="mu-name">{{profile.username}}</text>
+                    <view class="profile-idline" catchtap="copyGameId" hover-class="profile-idline-hover">
+                        <text class="profile-idk">游戏 ID</text>
+                        <text class="profile-idv">{{profile.gameId}}</text>
+                        <text class="profile-idc">点击复制</text>
+                    </view>
+                    <text class="profile-created">{{profile.createdText}}</text>
+                </view>
+            </view>
+            <view class="stats-grid profile-stats">
+                <view class="stat-card highlight">
+                    <text class="sc-k">总游玩时长</text>
+                    <text class="sc-v pf-time">{{profile.timeText}}</text>
+                    <text class="pf-sub">单机对局全部时长</text>
+                </view>
+                <view class="stat-card">
+                    <text class="sc-k">当前排名</text>
+                    <text class="sc-v pf-rank">{{profile.rankText}}</text>
+                    <text class="pf-sub">{{profile.rankSub}}</text>
+                </view>
+                <view class="stat-card">
+                    <text class="sc-k">最高分</text>
+                    <text class="sc-v pf-best">{{profile.best}}</text>
+                    <text class="pf-sub">{{profile.bestSub}}</text>
+                </view>
+                <view class="stat-card">
+                    <text class="sc-k">单机场次</text>
+                    <text class="sc-v pf-plays">{{profile.plays}}</text>
+                    <text class="pf-sub">累计完成的单机对局</text>
+                </view>
+            </view>
+            <view class="profile-sec">
+                <text class="profile-sec-t">账号安全 · 修改口令</text>
+                <text class="profile-sec-e">改密后请牢记新口令</text>
+            </view>
+            <view class="field">
+                <text class="field-label">当前口令</text>
+                <input class="field-input" password="{{true}}" maxlength="72" value="{{cpwCur}}" bindinput="onCpwCur" placeholder="输入当前使用中的口令" placeholder-class="ph" cursor-spacing="24" />
+            </view>
+            <view class="field">
+                <text class="field-label">新口令（强口令）</text>
+                <input class="field-input" password="{{true}}" maxlength="72" value="{{cpwNew}}" bindinput="onCpwNew" placeholder="至少 9 位 · 大小写 / 数字 / 符号至少三类" placeholder-class="ph" cursor-spacing="24" />
+            </view>
+            <view class="pw-meter">
+                <view class="pw-bars">
+                    <view class="pw-bar {{cpwLevel >= 1 ? 'on' : ''}}"></view>
+                    <view class="pw-bar {{cpwLevel >= 2 ? 'on' : ''}}"></view>
+                    <view class="pw-bar {{cpwLevel >= 3 ? 'on' : ''}}"></view>
+                    <view class="pw-bar {{cpwLevel >= 4 ? 'on' : ''}}"></view>
+                </view>
+                <text class="pw-text {{cpwCls}}">{{cpwText}}</text>
+            </view>
+            <view class="field">
+                <text class="field-label">确认新口令</text>
+                <input class="field-input" password="{{true}}" maxlength="72" value="{{cpwConf}}" bindinput="onCpwConf" bindconfirm="submitChangePassword" placeholder="再次输入新口令" placeholder-class="ph" cursor-spacing="24" />
+            </view>
+            <view class="auth-msg {{cpwMsgType}}" wx:if="{{cpwMsg}}"><text>{{cpwMsg}}</text></view>
+            <button class="btn primary {{cpwBusy ? 'disabled' : ''}}" disabled="{{cpwBusy}}" catchtap="submitChangePassword">
+                <text class="btn-txt">{{cpwBusy ? '请稍候…' : '确认修改口令'}}</text>
+            </button>
+            <view class="btn-row">
+                <button class="btn ghost" catchtap="logout"><text class="btn-txt">退出登录</text></button>
+                <button class="btn ghost" catchtap="closeProfile"><text class="btn-txt">返回</text></button>
+            </view>
+            <text class="profile-tip">游玩时长仅统计单机对局（倒计时与对局中）；账号与排行榜保存在本机，忘记口令将无法找回本机档案。</text>
+        </view>
+    </view>
+</view>
